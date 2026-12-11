@@ -37,6 +37,7 @@ class VideoDecoder(private val surface: Surface, private val listener: Listener)
 
     private var codec: MediaCodec? = null
     private var config: StreamConfig? = null
+    private var attempts: DecoderAttempts? = null
     private val freeInputs = ArrayDeque<Int>()
     private val pending = ArrayDeque<Pending>()
     private val inFlight = LinkedHashMap<Long, InFlight>()
@@ -51,7 +52,14 @@ class VideoDecoder(private val surface: Surface, private val listener: Listener)
         private set
 
     override fun onConfig(config: StreamConfig) {
-        handler.post { if (!released) start(config) }
+        handler.post {
+            if (!released) {
+                val primary = DeviceCaps.decoders()[config.codec]
+                val software = DeviceCaps.softwareDecoder(config.codec, config.width, config.height)
+                attempts = DecoderAttempts(primary?.name, software?.name)
+                start(config)
+            }
+        }
     }
 
     override fun onFrame(frame: VideoFrame, receivedNanos: Long) {
@@ -94,11 +102,11 @@ class VideoDecoder(private val surface: Surface, private val listener: Listener)
                 buf.clear()
                 buf.put(f.buffer, f.dataOffset, f.dataLength)
                 val pts = nextPts++
-                if (!ackOnQueue) inFlight[pts] = InFlight(f.streamId, f.frameId, f.ptsUs, System.nanoTime())
                 c.queueInputBuffer(index, 0, f.dataLength, pts, 0)
                 if (ackOnQueue) {
                     listener.onAck(f.streamId, f.frameId, 0, true, f.ptsUs)
                 } else {
+                    inFlight[pts] = InFlight(f.streamId, f.frameId, f.ptsUs, System.nanoTime())
                     handler.removeCallbacks(stallCheck)
                     handler.postDelayed(stallCheck, STALL_NANOS / 1_000_000)
                 }
@@ -139,7 +147,12 @@ class VideoDecoder(private val surface: Surface, private val listener: Listener)
                 // An explicit "now" timestamp lets SurfaceFlinger drop a stale frame when a newer one is queued for the
                 // same vsync. With releaseOutputBuffer(index, true) the decoder blocks on the display's buffer queue,
                 // so any burst leaves frames queued for good (measured: 44 ms instead of 7 ms per frame).
-                if (render) c.releaseOutputBuffer(index, System.nanoTime()) else c.releaseOutputBuffer(index, false)
+                if (render) {
+                    c.releaseOutputBuffer(index, System.nanoTime())
+                    attempts?.markOutput()
+                } else {
+                    c.releaseOutputBuffer(index, false)
+                }
             } catch (e: Exception) {
                 Elog.w("releaseOutputBuffer failed: ${e.message}")
             }
@@ -170,25 +183,24 @@ class VideoDecoder(private val surface: Surface, private val listener: Listener)
         stopCodec()
         config = cfg
         ackOnQueue = false
-        val choice = DeviceCaps.decoders()[cfg.codec]
         val mime = DeviceCaps.mimeOf(cfg.codec)
-        val attempts = listOf(true to true, false to true, false to false)
-        for ((vendorKeys, tuning) in attempts) {
+        while (true) {
+            val attempt = attempts?.next() ?: break
             var c: MediaCodec? = null
             try {
-                c = if (choice != null) MediaCodec.createByCodecName(choice.name) else MediaCodec.createDecoderByType(mime)
+                c = if (attempt.name != null) MediaCodec.createByCodecName(attempt.name) else MediaCodec.createDecoderByType(mime)
                 c.setCallback(callback, handler)
-                c.configure(format(cfg, mime, c.name, vendorKeys, tuning), surface, null, 0)
+                c.configure(format(cfg, mime, c.name, attempt.vendorKeys, attempt.tuning), surface, null, 0)
                 c.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT)
                 codec = c
                 c.start()
                 decoderName = c.name
                 needKeyframe = true
-                Elog.i("decoder ${c.name} started ${cfg.width}x${cfg.height} ${mime} vendorKeys=$vendorKeys tuning=$tuning")
+                Elog.i("decoder ${c.name} started ${cfg.width}x${cfg.height} ${mime} vendorKeys=${attempt.vendorKeys} tuning=${attempt.tuning}")
                 listener.onDecoderStarted(c.name, cfg)
                 return
             } catch (e: Exception) {
-                Elog.w("decoder configure failed (vendorKeys=$vendorKeys tuning=$tuning): ${e.message}")
+                Elog.w("decoder ${attempt.name ?: mime} configure failed (vendorKeys=${attempt.vendorKeys} tuning=${attempt.tuning}): ${e.message}")
                 codec = null
                 try { c?.release() } catch (_: Exception) {}
             }

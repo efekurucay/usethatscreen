@@ -95,6 +95,11 @@ The Android app listens on TCP port **47820**. No router port forwarding is need
 | Permissions stopped working after an update | The Mac app is ad-hoc signed; re-enable its permissions for the new build. |
 | Windows mirrors instead of extending | Install the optional Virtual Display Driver; see the Windows guide. |
 
+If the Android video decoder fails, the client retries without vendor-specific settings and
+then without low-latency tuning. If those attempts fail, it can switch to a software decoder
+that supports the stream's codec and resolution. Each configuration that displays video gets
+one restart per stream configuration.
+
 ### Windows USB connects and then times out
 
 Try Wi-Fi on the same PC and Android device. If it shows video, use it while diagnosing USB.

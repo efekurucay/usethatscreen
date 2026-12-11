@@ -90,15 +90,15 @@ The Android app listens on TCP port **47820**. No router port forwarding is need
 | More than one device | Select a serial with `usb SERIAL`; for an empty serial, unplug other USB devices. |
 | Device found but connection fails | Open Use That Screen on Android; verify the app is listening before retrying. |
 | Windows USB connects, shows a black screen, then times out | Compare with Wi-Fi and collect the USB diagnostics below. |
+| Video is blank on Mac | Enable Screen Recording, restart the host, and check the display arrangement. |
+| Picture works, touch does not on Mac | Enable Accessibility for the current Use That Screen app and restart it. |
+| Permissions stopped working after an update | The Mac app is ad-hoc signed; re-enable its permissions for the new build. |
+| Windows mirrors instead of extending | Install the optional Virtual Display Driver; see the Windows guide. |
 
 If the Android video decoder fails, the client retries without vendor-specific settings and
 then without low-latency tuning. If those attempts fail, it can switch to a software decoder
 that supports the stream's codec and resolution. Each configuration that displays video gets
 one restart per stream configuration.
-| Video is blank on Mac | Enable Screen Recording, restart the host, and check the display arrangement. |
-| Picture works, touch does not on Mac | Enable Accessibility for the current Use That Screen app and restart it. |
-| Permissions stopped working after an update | The Mac app is ad-hoc signed; re-enable its permissions for the new build. |
-| Windows mirrors instead of extending | Install the optional Virtual Display Driver; see the Windows guide. |
 
 ### Windows USB connects and then times out
 

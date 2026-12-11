@@ -43,13 +43,13 @@ object DeviceCaps {
         else -> "video/avc"
     }
 
-    private var decoderCache: Map<Int, DecoderChoice>? = null
+    private var decoderCache: Map<Int, List<DecoderChoice>>? = null
 
     /** Best decoder per codec: hardware first, then one advertising low latency, then the largest size range. */
     @Synchronized
-    fun decoders(): Map<Int, DecoderChoice> {
+    private fun decoderCandidates(): Map<Int, List<DecoderChoice>> {
         decoderCache?.let { return it }
-        val out = HashMap<Int, DecoderChoice>()
+        val out = HashMap<Int, List<DecoderChoice>>()
         val list = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
         for (codec in intArrayOf(Proto.CODEC_H264, Proto.CODEC_HEVC, Proto.CODEC_AV1)) {
             val mime = mimeOf(codec)
@@ -66,12 +66,24 @@ object DeviceCaps {
                         null
                     }
                 }
-            candidates.maxWithOrNull(compareBy<DecoderChoice>({ it.hardware }, { it.lowLatency }, { it.maxW.toLong() * it.maxH }))
-                ?.let { out[codec] = it }
+            if (candidates.isNotEmpty()) {
+                out[codec] = candidates.sortedWith(
+                    compareByDescending<DecoderChoice> { it.hardware }
+                        .thenByDescending { it.lowLatency }
+                        .thenByDescending { it.maxW.toLong() * it.maxH },
+                )
+            }
         }
         decoderCache = out
         return out
     }
+
+    fun decoders(): Map<Int, DecoderChoice> = decoderCandidates().mapValues { it.value.first() }
+
+    fun softwareDecoder(codec: Int, width: Int, height: Int): DecoderChoice? =
+        decoderCandidates()[codec]?.firstOrNull {
+            !it.hardware && isSoftwareName(it.name) && it.supports(width, height)
+        }
 
     private fun isSoftwareName(name: String) =
         name.startsWith("OMX.google.", true) || name.startsWith("c2.android.", true) || name.contains(".sw.", true)

@@ -11,17 +11,20 @@ internal class DecoderAttempts(primary: String?, software: String?) {
     }
     private var index = -1
     private var producedOutput = false
+    private var restarted = false
 
     fun markOutput() {
         producedOutput = true
     }
 
     fun next(): DecoderAttempt? {
-        if (producedOutput) {
-            producedOutput = false
+        if (producedOutput && !restarted) {
+            restarted = true
         } else {
             index++
+            restarted = false
         }
+        producedOutput = false
         return attempts.getOrNull(index)
     }
 }

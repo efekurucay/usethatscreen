@@ -21,12 +21,20 @@ class DecoderAttemptsTest {
         assertNull(attempts.next())
     }
 
-    @Test fun retriesWorkingDecoderOnceBeforeAdvancing() {
+    @Test fun retriesEachWorkingConfigurationOnceEvenIfRestartProducesOutput() {
         val attempts = DecoderAttempts("hardware", "software")
-        val first = attempts.next()
-        attempts.markOutput()
-        assertEquals(first, attempts.next())
-        assertEquals(DecoderAttempt("hardware", false, true), attempts.next())
+        for (attempt in listOf(
+            DecoderAttempt("hardware", true, true),
+            DecoderAttempt("hardware", false, true),
+            DecoderAttempt("hardware", false, false),
+            DecoderAttempt("software", false, false),
+        )) {
+            assertEquals(attempt, attempts.next())
+            attempts.markOutput()
+            assertEquals(attempt, attempts.next())
+            attempts.markOutput()
+        }
+        assertNull(attempts.next())
     }
 
     @Test fun doesNotInventFallbackWhenNoneIsAvailable() {

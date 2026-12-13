@@ -13,6 +13,7 @@ public struct SessionOptions {
     public var autoConfirmSAS = false
     public var clipboard = true
     public var window: SCWindow?
+    public var tabletGestures = false
 
     public init(autoConfirmSAS: Bool = false, clipboard: Bool = true, window: SCWindow? = nil) {
         self.autoConfirmSAS = autoConfirmSAS
@@ -488,12 +489,22 @@ public final class HostSession {
             }
         }
 
-        if !viewOnly { injector.setTarget(.init(displayID: displayID, streamWidth: w, streamHeight: h)) }
         if granted.contains(.clientCursor) {
             let send: (Frame) -> Void = { [weak self] f in self?.queue.async { self?.connection?.send(f) } }
             let c = CursorTracker(displayID: displayID, streamWidth: w, streamHeight: h, fps: fps, send: send)
             c.start()
             cursor = c
+        }
+        if !viewOnly {
+            var target = InputInjector.Target(displayID: displayID, streamWidth: w, streamHeight: h)
+            if options.tabletGestures {
+                if let cursor {
+                    target.setTouchCursorHidden = { [weak cursor] in cursor?.setTouchHidden($0) }
+                } else {
+                    target.setTouchCursorHidden = { [weak cap] in cap?.setTouchCursorHidden($0) }
+                }
+            }
+            injector.setTarget(target)
         }
         if !viewOnly, options.clipboard, clipboard == nil {
             let c = ClipboardSync { [weak self] f in self?.queue.async { self?.connection?.send(f) } }

@@ -85,6 +85,14 @@ During a stream, open the floating menu and tap **±** to pinch to zoom or drag 
 Tap **±** again to resume sending touch input to the computer at the current zoom, or **1×** to fit
 the full display. For Android-initiated Wi-Fi sessions on Windows, see the [Windows guide](windows/README.md#connect-from-android).
 
+On Mac, enable **Tablet Gestures for New Connections** in the menu bar, reconnect,
+and choose **Direct touch** on the tablet with local zoom/pan turned off. Tap to click,
+slide one finger to scroll, or spread/pinch two fingers to zoom the focused app window
+in steps if it offers standard zoom shortcuts. Tap the window first to focus it.
+The cursor is hidden in the stream while fingers are down, not globally on the Mac.
+This translates finger gestures rather than delivering native touch events; pen and
+trackpad modes are unchanged. Turn the option off and reconnect to restore finger dragging.
+
 The full wire format, handshake and key schedule are in [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
 
 The build-from-source [iPad client](ipad/README.md) supports Wi-Fi display streaming, direct

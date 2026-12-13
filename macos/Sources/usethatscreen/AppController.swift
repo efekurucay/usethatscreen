@@ -38,6 +38,11 @@ final class AppController: NSObject, NSMenuDelegate {
         set { UserDefaults.standard.set(newValue, forKey: "autoConnectUSB") }
     }
 
+    private var tabletGestures: Bool {
+        get { UserDefaults.standard.bool(forKey: "tabletGestures") }
+        set { UserDefaults.standard.set(newValue, forKey: "tabletGestures") }
+    }
+
     func start() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         refreshIcon()
@@ -105,7 +110,9 @@ final class AppController: NSObject, NSMenuDelegate {
 
     private func begin(key: String, title: String, endpoint: NWEndpoint, cleanup: (() -> Void)? = nil) {
         guard sessions[key] == nil else { return }
-        let s = HostSession(endpoint: endpoint, store: store, options: SessionOptions(window: sharedWindow))
+        var options = SessionOptions(window: sharedWindow)
+        options.tabletGestures = tabletGestures
+        let s = HostSession(endpoint: endpoint, store: store, options: options)
         sessions[key] = Active(session: s, title: title, state: .connecting, cleanup: cleanup)
         s.onStateChange = { [weak self] state in self?.update(key: key, session: s, state: state) }
         s.onConfirmCode = { [weak self] code, reply in self?.confirm(key: key, code: code, reply: reply) }
@@ -231,6 +238,9 @@ final class AppController: NSObject, NSMenuDelegate {
         auto.state = autoConnectUSB ? .on : .off
         auto.isEnabled = sharedWindow == nil
         menu.addItem(auto)
+        let gestures = action("Tablet Gestures for New Connections") { [weak self] in self?.tabletGestures.toggle() }
+        gestures.state = tabletGestures ? .on : .off
+        menu.addItem(gestures)
 
         if !CGPreflightScreenCaptureAccess() || !AXIsProcessTrusted() {
             menu.addItem(.separator())

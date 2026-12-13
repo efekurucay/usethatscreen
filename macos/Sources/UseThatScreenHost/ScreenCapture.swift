@@ -42,6 +42,11 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
     private let onVideo: (CVPixelBuffer, CMTime) -> Void
     private let onAudio: (CMSampleBuffer) -> Void
     private let onStop: (Error) -> Void
+    // Serialize cursor configuration updates; a quick lift may arrive before the hide completes.
+    private weak var cursorStream: SCStream?
+    private var cursorHidden = false
+    private var appliedHidden = false
+    private var updatingCursor = false
 
     public static let audioSampleRate = 48_000
     public static let audioChannels = 2
@@ -86,7 +91,7 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
-    private func start(filter: SCContentFilter, windowOnly: Bool, completion: @escaping (Error?) -> Void) {
+    private func configuration(windowOnly: Bool, showsCursor: Bool) -> SCStreamConfiguration {
         let config = SCStreamConfiguration()
         config.width = settings.width
         config.height = settings.height
@@ -94,7 +99,7 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
         config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         config.colorMatrix = CGDisplayStream.yCbCrMatrix_ITU_R_709_2
         config.colorSpaceName = CGColorSpace.sRGB
-        config.showsCursor = settings.showsCursor
+        config.showsCursor = showsCursor
         config.queueDepth = 5
         config.scalesToFit = true
         if windowOnly {
@@ -108,7 +113,11 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
             config.channelCount = Self.audioChannels
             config.excludesCurrentProcessAudio = true
         }
-        let s = SCStream(filter: filter, configuration: config, delegate: self)
+        return config
+    }
+
+    private func start(filter: SCContentFilter, windowOnly: Bool, completion: @escaping (Error?) -> Void) {
+        let s = SCStream(filter: filter, configuration: configuration(windowOnly: windowOnly, showsCursor: settings.showsCursor), delegate: self)
         do {
             try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: videoQueue)
             if settings.captureAudio { try s.addStreamOutput(self, type: .audio, sampleHandlerQueue: audioQueue) }
@@ -117,7 +126,36 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
             return
         }
         stream = s
-        s.startCapture { error in completion(error.map { CaptureError.start($0) }) }
+        s.startCapture { error in
+            if error == nil && self.settings.showsCursor {
+                DispatchQueue.main.async {
+                    self.cursorStream = s
+                    self.updateCursor()
+                }
+            }
+            completion(error.map { CaptureError.start($0) })
+        }
+    }
+
+    func setTouchCursorHidden(_ hidden: Bool) {
+        DispatchQueue.main.async {
+            self.cursorHidden = hidden
+            self.updateCursor()
+        }
+    }
+
+    private func updateCursor() {
+        guard let cursorStream, !updatingCursor, appliedHidden != cursorHidden else { return }
+        let hidden = cursorHidden
+        updatingCursor = true
+        cursorStream.updateConfiguration(configuration(windowOnly: false, showsCursor: !hidden)) { error in
+            DispatchQueue.main.async {
+                self.updatingCursor = false
+                if let error { Log.error("cursor update failed: \(error.localizedDescription)"); return }
+                self.appliedHidden = hidden
+                self.updateCursor()
+            }
+        }
     }
 
     public func stop() {

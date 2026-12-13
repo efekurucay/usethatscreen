@@ -12,11 +12,14 @@ public final class InputInjector {
         public var displayID: CGDirectDisplayID
         public var streamWidth: Int
         public var streamHeight: Int
+        var setTouchCursorHidden: ((Bool) -> Void)?
     }
 
     private let queue = DispatchQueue(label: "usethatscreen.input", qos: .userInteractive)
     private let source = CGEventSource(stateID: .hidSystemState)
     private var target: Target?
+    private var tabletGestures = TabletGestures()
+    private var touchCursorHidden = false
 
     // Mouse / button state
     private var location = CGPoint.zero
@@ -46,7 +49,10 @@ public final class InputInjector {
     public init() {}
 
     public func setTarget(_ t: Target?) {
-        queue.async { self.target = t }
+        queue.async {
+            self.endTabletGestures()
+            self.target = t
+        }
     }
 
     public func handle(_ frame: Frame) {
@@ -187,9 +193,40 @@ public final class InputInjector {
 
     // MARK: - TOUCH
 
+    private func endTabletGestures() {
+        for action in tabletGestures.update([], cancelled: true) { perform(action) }
+        setTouchCursorHidden(false)
+    }
+
+    private func setTouchCursorHidden(_ hidden: Bool) {
+        guard hidden != touchCursorHidden else { return }
+        touchCursorHidden = hidden
+        target?.setTouchCursorHidden?(hidden)
+    }
+
+    private func perform(_ action: TabletGestures.Action) {
+        switch action {
+        case .click(let p):
+            press(.left, at: p)
+            release(.left, at: p)
+        case .scrollBegin(let p): postScroll(dx: 0, dy: 0, phase: 1, momentum: 0, at: p)
+        case .scrollChange(let p, let delta):
+            postScroll(dx: delta.width, dy: delta.height, phase: 2, momentum: 0, at: p)
+        case .scrollEnd(let p): postScroll(dx: 0, dy: 0, phase: 4, momentum: 0, at: p)
+        case .zoom(let p, let inward): AppZoom.perform(at: p, zoomIn: !inward)
+        }
+    }
+
     private func onTouch(_ t: Touch) {
         let active = t.contacts.filter { $0.action == 0 || $0.action == 1 }
         let cancelled = t.contacts.contains { $0.action == 3 }
+        if target?.setTouchCursorHidden != nil {
+            setTouchCursorHidden(!cancelled && !active.isEmpty)
+            for action in tabletGestures.update(active.map { point(nx: $0.x, ny: $0.y) }, cancelled: cancelled) {
+                perform(action)
+            }
+            return
+        }
         maxContacts = max(maxContacts, active.count)
         let now = ProcessInfo.processInfo.systemUptime
 

@@ -14,6 +14,7 @@ final class CursorTracker {
     private var posTimer: Timer?
     private var shapeTimer: Timer?
     private var lastPos: CursorPos?
+    private var touchHidden = false
     private var lastShapeKey: String?
 
     init(displayID: CGDirectDisplayID, streamWidth: Int, streamHeight: Int, fps: Int, send: @escaping (Frame) -> Void) {
@@ -51,11 +52,18 @@ final class CursorTracker {
         return b.width > 0 ? CGFloat(streamWidth) / b.width : 1
     }
 
+    func setTouchHidden(_ hidden: Bool) {
+        DispatchQueue.main.async {
+            self.touchHidden = hidden
+            self.pollPosition()
+        }
+    }
+
     private func pollPosition() {
         guard let loc = CGEvent(source: nil)?.location else { return }
         let b = CGDisplayBounds(displayID)
         guard b.width > 0, b.height > 0 else { return }
-        let inside = b.contains(loc)
+        let inside = b.contains(loc) && !touchHidden
         let x = (loc.x - b.minX) / b.width * CGFloat(streamWidth)
         let y = (loc.y - b.minY) / b.height * CGFloat(streamHeight)
         let pos = CursorPos(x: Int16(clamping: Int(x.rounded())), y: Int16(clamping: Int(y.rounded())), visible: inside)

@@ -1,4 +1,5 @@
 import Foundation
+import os
 @preconcurrency import Network
 import UseThatScreenProtocol
 import XCTest
@@ -10,11 +11,11 @@ final class ConnectionTests: XCTestCase {
         let ready = expectation(description: "listener ready")
         let closed = expectation(description: "connection cancelled despite blocked peer")
         let listener = try NWListener(using: .tcp, on: .any)
-        var peer: NWConnection?
-        listener.newConnectionHandler = {
-            peer = $0
+        let peer = OSAllocatedUnfairLock<NWConnection?>(initialState: nil)
+        listener.newConnectionHandler = { incoming in
+            peer.withLock { $0 = incoming }
             // Deliberately never receive: exhaust the socket's write buffer.
-            $0.start(queue: queue)
+            incoming.start(queue: queue)
         }
         listener.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
         listener.start(queue: queue)
@@ -32,7 +33,7 @@ final class ConnectionTests: XCTestCase {
         wait(for: [closed], timeout: 4)
         queue.sync {
             connection.close()
-            peer?.cancel()
+            peer.withLock { $0 }?.cancel()
             listener.cancel()
         }
     }

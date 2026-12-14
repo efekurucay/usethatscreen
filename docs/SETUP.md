@@ -92,6 +92,7 @@ The Android app listens on TCP port **47820**. No router port forwarding is need
 | Windows USB connects, shows a black screen, then times out | Compare with Wi-Fi and collect the USB diagnostics below. |
 | Video is blank on Mac | Enable Screen Recording, restart the host, and check the display arrangement. |
 | Picture works, touch does not on Mac | Enable Accessibility for the current Use That Screen app and restart it. |
+| USB reconnect after Mac sleep | The menu bar app pauses USB sessions while the display/system sleeps and retries after wake when automatic USB connection is enabled. ADB commands and connection shutdown have time limits so a stalled transport cannot block retries indefinitely. If Android still appears online but no ADB commands respond, unplug/replug the USB cable and approve any macOS accessory prompt; an OS-level USB stall can require physical reconnection. |
 | Permissions stopped working after an update | The Mac app is ad-hoc signed; re-enable its permissions for the new build. |
 | Windows mirrors instead of extending | Install the optional Virtual Display Driver; see the Windows guide. |
 

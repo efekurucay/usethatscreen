@@ -28,6 +28,9 @@ final class AppController: NSObject, NSMenuDelegate {
     /// Keyed by "usb:<serial>", "net:<service name>" or "ip:<host:port>".
     private var sessions: [String: Active] = [:]
     private var usbRetryAfter: [String: Date] = [:]
+    private var pendingUSB: [String: UUID] = [:]
+    private var connectionSuspensions = Set<String>()
+    private var workspaceObservers: [NSObjectProtocol] = []
     private var pairingAlert: (key: String, alert: NSAlert)?
     private var signalSources: [DispatchSourceSignal] = []
     private var sharedWindow: SCWindow?
@@ -49,6 +52,27 @@ final class AppController: NSObject, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
+        let notifications = NSWorkspace.shared.notificationCenter
+        for (pause, resume, reason) in [
+            (NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification, "system sleep"),
+            (NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification, "display sleep"),
+            (NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification, "inactive session"),
+        ] {
+            workspaceObservers.append(notifications.addObserver(forName: pause, object: nil, queue: .main) { [weak self] _ in
+                guard let self else { return }
+                self.connectionSuspensions.insert(reason)
+                self.pendingUSB.removeAll()
+                Log.info("pausing USB connections: \(reason)")
+                for (key, active) in self.sessions where key.hasPrefix("usb:") { active.session.stop() }
+            })
+            workspaceObservers.append(notifications.addObserver(forName: resume, object: nil, queue: .main) { [weak self] _ in
+                guard let self else { return }
+                self.connectionSuspensions.remove(reason)
+                self.usbRetryAfter.removeAll()
+                Log.info("resuming USB connections after \(reason)")
+                self.autoConnect()
+            })
+        }
 
         browser.onChange = { [weak self] devices in self?.networkDevices = devices }
         browser.start()
@@ -77,7 +101,7 @@ final class AppController: NSObject, NSMenuDelegate {
     // MARK: - Connecting
 
     private func autoConnect() {
-        guard autoConnectUSB, sharedWindow == nil, !choosingWindow else { return }
+        guard connectionSuspensions.isEmpty, autoConnectUSB, sharedWindow == nil, !choosingWindow else { return }
         for d in usbDevices where sessions["usb:\(d.serial)"] == nil {
             if let t = usbRetryAfter[d.serial], t > Date() { continue }
             connectUSB(d, automatic: true)
@@ -87,17 +111,26 @@ final class AppController: NSObject, NSMenuDelegate {
     private func connectUSB(_ device: UsbDevice, automatic: Bool = false) {
         guard let adb else { return }
         let key = "usb:\(device.serial)"
-        guard sessions[key] == nil else { return }
+        guard connectionSuspensions.isEmpty, sessions[key] == nil, pendingUSB[key] == nil else { return }
+        let attempt = UUID()
+        pendingUSB[key] = attempt
         DispatchQueue.global().async {
-            guard let port = adb.forward(serial: device.serial) else {
-                DispatchQueue.main.async { self.usbRetryAfter[device.serial] = Date().addingTimeInterval(5) }
+            guard adb.isResponsive(serial: device.serial),
+                  let port = adb.forward(serial: device.serial) else {
+                DispatchQueue.main.async {
+                    guard self.pendingUSB[key] == attempt else { return }
+                    self.pendingUSB[key] = nil
+                    self.usbRetryAfter[device.serial] = Date().addingTimeInterval(5)
+                }
                 return
             }
             DispatchQueue.main.async {
                 let removeForward = {
                     DispatchQueue.global().async { adb.removeForward(serial: device.serial, localPort: port) }
                 }
-                guard self.sessions[key] == nil,
+                let current = self.pendingUSB[key] == attempt
+                if current { self.pendingUSB[key] = nil }
+                guard current, self.connectionSuspensions.isEmpty, self.sessions[key] == nil,
                       !automatic || (self.autoConnectUSB && self.sharedWindow == nil && !self.choosingWindow) else {
                     removeForward()
                     return

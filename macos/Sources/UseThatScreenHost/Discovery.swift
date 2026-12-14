@@ -108,23 +108,68 @@ public final class Adb {
         _ = run(Self.targeted(serial: serial, arguments: ["forward", "--remove", "tcp:\(localPort)"]))
     }
 
-    private func run(_ args: [String]) -> String? {
+    /// `adb devices` can still say "device" while the USB transport is unresponsive.
+    public func isResponsive(serial: String) -> Bool {
+        run(Self.targeted(serial: serial, arguments: ["shell", "true"])) != nil
+    }
+
+    func run(_ args: [String], timeout: TimeInterval = 5) -> String? {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: path)
         p.arguments = args
         let out = Pipe()
+        let errors = Pipe()
+        let output = CommandOutput()
+        let errorOutput = CommandOutput()
         p.standardOutput = out
-        p.standardError = Pipe()
+        p.standardError = errors
+        out.fileHandleForReading.readabilityHandler = { handle in output.read(handle) }
+        errors.fileHandleForReading.readabilityHandler = { handle in errorOutput.read(handle) }
+        defer {
+            out.fileHandleForReading.readabilityHandler = nil
+            errors.fileHandleForReading.readabilityHandler = nil
+        }
+        let exited = DispatchSemaphore(value: 0)
+        p.terminationHandler = { _ in exited.signal() }
         do { try p.run() } catch {
             Log.error("adb \(args.joined(separator: " ")): \(error)")
             return nil
         }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        guard p.terminationStatus == 0 else {
-            Log.debug("adb \(args.joined(separator: " ")) exited \(p.terminationStatus)")
+        guard exited.wait(timeout: .now() + timeout) == .success else {
+            Log.error("adb \(args.joined(separator: " ")) timed out after \(timeout) s")
+            p.terminate()
+            if exited.wait(timeout: .now() + 1) == .timedOut {
+                kill(p.processIdentifier, SIGKILL)
+                _ = exited.wait(timeout: .now() + 1)
+            }
             return nil
         }
+        // Drain any bytes left after process termination before removing the handlers.
+        out.fileHandleForReading.readabilityHandler = nil
+        errors.fileHandleForReading.readabilityHandler = nil
+        output.read(out.fileHandleForReading, toEnd: true)
+        errorOutput.read(errors.fileHandleForReading, toEnd: true)
+        guard p.terminationStatus == 0 else {
+            Log.error("adb \(args.joined(separator: " ")) exited \(p.terminationStatus): \(errorOutput.text)")
+            return nil
+        }
+        return output.text
+    }
+}
+
+private final class CommandOutput {
+    private let lock = NSLock()
+    private var data = Data()
+
+    func read(_ handle: FileHandle, toEnd: Bool = false) {
+        lock.lock()
+        defer { lock.unlock() }
+        data.append(toEnd ? handle.readDataToEndOfFile() : handle.availableData)
+    }
+
+    var text: String {
+        lock.lock()
+        defer { lock.unlock() }
         return String(decoding: data, as: UTF8.self)
     }
 }

@@ -38,6 +38,7 @@ public final class UseThatScreenConnection {
     private var finished = false
     /// Keeps the connection alive while it drains after its owner let go of it.
     private var drainRetain: UseThatScreenConnection?
+    private var drainTimer: DispatchWorkItem?
 
     public var onReady: (() -> Void)?
     public var onFrame: ((Frame) -> Void)?
@@ -110,9 +111,18 @@ public final class UseThatScreenConnection {
 
     /// Close after the queued frames are written (used after BYE / AUTH_FAIL).
     public func closeAfterDrain() {
-        guard !finished else { return }
+        guard !finished, !closeWhenDrained else { return }
         closeWhenDrained = true
         drainRetain = self
+        // A suspended USB transport may never complete an outstanding video write.
+        // Still close the socket so the next connection does not inherit a stale session.
+        let timeout = DispatchWorkItem { [weak self] in
+            guard let self, !self.finished else { return }
+            Log.error("connection drain timed out; cancelling transport")
+            self.finish(nil)
+        }
+        drainTimer = timeout
+        queue.asyncAfter(deadline: .now() + 1, execute: timeout)
         if !writing && pending.allSatisfy(\.isEmpty) { finish(nil) }
     }
 
@@ -205,6 +215,8 @@ public final class UseThatScreenConnection {
     private func finish(_ error: ConnectionError?) {
         guard !finished else { return }
         finished = true
+        drainTimer?.cancel()
+        drainTimer = nil
         pending = Array(repeating: [], count: Channel.allCases.count)
         nw.stateUpdateHandler = nil
         nw.cancel()

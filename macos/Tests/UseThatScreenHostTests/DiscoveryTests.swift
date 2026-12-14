@@ -1,4 +1,5 @@
 import XCTest
+import Foundation
 @testable import UseThatScreenHost
 
 final class DiscoveryTests: XCTestCase {
@@ -24,5 +25,20 @@ final class DiscoveryTests: XCTestCase {
             XCTAssertEqual(Adb.targeted(serial: Adb.noSerial, arguments: command), ["-d"] + command)
             XCTAssertEqual(Adb.targeted(serial: "R58N12345", arguments: command), ["-s", "R58N12345"] + command)
         }
+    }
+
+    func testCommandTimeoutDoesNotPreventNextCommand() {
+        let adb = Adb(path: "/bin/sleep")!
+        let start = Date()
+        XCTAssertNil(adb.run(["30"], timeout: 0.1))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 3)
+        XCTAssertEqual(adb.run(["0"]), "")
+    }
+
+    func testCommandDrainsOutputAndReportsFailure() {
+        let adb = Adb(path: "/bin/sh")!
+        XCTAssertEqual(adb.run(["-c", "printf 12345"]), "12345")
+        XCTAssertEqual(adb.run(["-c", "printf '%0100000d' 0; printf '%0100000d' 0 >&2"])?.count, 100000)
+        XCTAssertNil(adb.run(["-c", "printf failed >&2; exit 1"]))
     }
 }

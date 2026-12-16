@@ -6,11 +6,14 @@ computer app's **Wi-Fi** list. The first connection asks you to compare six
 digits on both devices. Pairing keys are stored in the iPad Keychain.
 
 The iPad sends direct touch and Apple Pencil input over the Wi-Fi session.
-On macOS, one finger taps or drags at the corresponding desktop position,
+By default on macOS, one finger taps or drags at the corresponding desktop position,
 two fingers scroll, and a quick two-finger tap right-clicks. Apple Pencil
 pressure and tilt are sent as tablet events. Drawing app compatibility
 depends on how the app handles macOS tablet events and needs device reports.
 Allow Use That Screen in macOS **Privacy & Security → Accessibility** to send input.
+
+If one finger scrolls instead of dragging, turn off **Tablet Gestures for New
+Connections** in the Mac menu bar and reconnect before testing.
 
 Finger input is paused while the Pencil touches the screen. Turn on
 **Pencil Only** in the stream toolbar to disable finger input on the remote

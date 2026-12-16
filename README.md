@@ -85,10 +85,13 @@ During a stream, open the floating menu and tap **±** to pinch to zoom or drag 
 Tap **±** again to resume sending touch input to the computer at the current zoom, or **1×** to fit
 the full display. For Android-initiated Wi-Fi sessions on Windows, see the [Windows guide](windows/README.md#connect-from-android).
 
-On Mac, enable **Tablet Gestures for New Connections** in the menu bar, reconnect,
-and choose **Direct touch** on the tablet with local zoom/pan turned off. Tap to click,
-slide one finger to scroll, or spread/pinch two fingers to zoom the focused app window
-in steps if it offers standard zoom shortcuts. Tap the window first to focus it.
+On Mac, grant **Accessibility** to Use That Screen and connect to a mirrored or extended
+desktop. Shared windows are view-only. Choose **Direct touch** on Android and turn off
+local zoom/pan. By default, you can tap to click, drag with one finger and scroll with two.
+
+For one-finger scrolling, enable **Tablet Gestures for New Connections** in the Mac menu
+bar and reconnect. Tap a window to focus it, then pinch or spread two fingers to zoom
+in steps if the app supports standard zoom shortcuts.
 The cursor is hidden in the stream while fingers are down, not globally on the Mac.
 This translates finger gestures rather than delivering native touch events; pen and
 trackpad modes are unchanged. Turn the option off and reconnect to restore finger dragging.
@@ -228,13 +231,16 @@ These are specific test reports, not a guarantee for every feature or device.
 | Android device | Host | Verified | Source |
 |---|---|---|---|
 | Huawei P30 Pro | MacBook Pro | USB and Wi-Fi video, pairing and touch; 60 fps at 2340×1080 | Maintainer testing; measurements above |
+| Samsung Galaxy Tab A9 (SM-X115), Android 16, client v0.2.10 | MacBook Air M4, macOS 27.2 | Wi-Fi pairing, wireless ADB, hardware HEVC at 1340×800 (30 fps target) and cursor. Tap, drag and scroll worked with Accessibility enabled. Wired USB untested. No S Pen. | [@ShehanCes, issue #23](https://github.com/efekurucay/usethatscreen/issues/23) · [Touch results](https://github.com/efekurucay/usethatscreen/issues/23#issuecomment-7785963508) |
 | TCL NXTPAPER 11 Plus (9469X), Android 15 | Windows 11 | USB discovery with an empty serial, handshake, hardware HEVC stream at 2200×1440 | [@dionisvl, PR #3](https://github.com/efekurucay/usethatscreen/pull/3) |
 | Xiaomi Redmi Note 12 Pro, Android 14 (HyperOS 2.0.16.0) | Mac mini M4, macOS Tahoe 26.6.2 (25G83) | USB and Wi-Fi connection at 1080×2400, with 56–60 fps over USB (ADB) and about 40–58 fps over Wi-Fi | [@motionkartik, issue #6](https://github.com/efekurucay/usethatscreen/issues/6) |
 | Amazon Fire TV Stick 4K Max (2nd generation) | Windows 11 Home 26H2 | Wi-Fi mirroring at 1920×1080, 60 Hz, hardware HEVC | [@dionisvl, issue #16](https://github.com/efekurucay/usethatscreen/issues/16) |
 | Amazon Fire TV Stick 4K (1st generation, Fire OS 6.7.1.1) | Windows | Wi-Fi streaming on v0.2.6 with automatic USB connection enabled. The Fire TV launcher shows a generic app tile. | [@sergeivich, issue #15](https://github.com/efekurucay/usethatscreen/issues/15#issuecomment-7250941685) |
 
 Tried another device? [Send a device report](https://github.com/efekurucay/usethatscreen/issues/new?template=device_report.yml).
-Real stylus pressure/tilt, Windows touch, audio and clipboard need more hardware reports.
+For [pen testing on Mac](https://github.com/efekurucay/usethatscreen/issues/18), include the tablet,
+stylus, drawing app and brush, and how strokes respond to pressure and tilt.
+Windows touch, audio and clipboard also need more hardware reports.
 
 ## Roadmap
 

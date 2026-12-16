@@ -12,7 +12,7 @@ connecting.
 2. Open it. The app is not notarized yet. If macOS blocks it, open **System Settings → Privacy &
    Security → Open Anyway** after the first launch attempt. Only bypass this for a download you trust.
 3. Look for the green Use That Screen icon in the **menu bar**; there is no main window or Dock icon.
-4. Use **Allow Screen Recording…** and **Allow Accessibility…** in its menu when shown.
+4. Use **Allow Screen Recording…** and **Allow Accessibility (touch, pen, keys)…** in its menu when shown.
    Screen Recording enables video; Accessibility enables touch, pen and keyboard input.
    Restart Use That Screen after changing permissions if macOS asks.
 5. Choose a connection below. For an extended desktop, arrange the new screen in
@@ -91,7 +91,8 @@ The Android app listens on TCP port **47820**. No router port forwarding is need
 | Device found but connection fails | Open Use That Screen on Android; verify the app is listening before retrying. |
 | Windows USB connects, shows a black screen, then times out | Compare with Wi-Fi and collect the USB diagnostics below. |
 | Video is blank on Mac | Enable Screen Recording, restart the host, and check the display arrangement. |
-| Picture works, touch does not on Mac | Enable Accessibility for the current Use That Screen app and restart it. |
+| Picture works, touch does not on Mac | Grant **Accessibility** to **Use That Screen.app** under **Privacy & Security** ([reported as **Device Control and Data Access** on macOS 27.2](https://github.com/efekurucay/usethatscreen/issues/23#issuecomment-7785963508)). Restart the app and connect from the menu bar in desktop mode. Shared windows are view-only. |
+| One finger scrolls instead of dragging on Mac | Turn off **Tablet Gestures for New Connections** in the menu bar and reconnect. In **Direct touch** mode with local zoom/pan off, drag with one finger and scroll with two. |
 | USB reconnect after Mac sleep | The menu bar app pauses USB sessions while the display/system sleeps and retries after wake when automatic USB connection is enabled. ADB commands and connection shutdown have time limits so a stalled transport cannot block retries indefinitely. If Android still appears online but no ADB commands respond, unplug/replug the USB cable and approve any macOS accessory prompt; an OS-level USB stall can require physical reconnection. |
 | Permissions stopped working after an update | The Mac app is ad-hoc signed; re-enable its permissions for the new build. |
 | Windows mirrors instead of extending | Install the optional Virtual Display Driver; see the Windows guide. |

@@ -76,6 +76,9 @@ Wi-Fi sessions are encrypted after pairing.
 
 If discovery finds nothing, use **Connect to Address…** on Mac or `connect <IP>` on Windows.
 Check local-network permission, firewall rules and whether your router isolates wireless clients.
+If you use a VPN or a proxy such as Clash, exclude your local subnet from it. In Clash, add an
+`IP-CIDR` rule for the subnet that points to `DIRECT`. Otherwise discovery can fail and
+connections can drop ([reported in #25](https://github.com/efekurucay/usethatscreen/issues/25)).
 The Android app listens on TCP port **47820**. No router port forwarding is needed.
 
 ## Troubleshooting

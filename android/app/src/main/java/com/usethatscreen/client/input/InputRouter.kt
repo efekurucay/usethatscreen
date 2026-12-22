@@ -108,6 +108,9 @@ class InputRouter(
             MotionEvent.ACTION_HOVER_EXIT -> PenAction.HOVER_EXIT
             else -> return
         }
+        // Android batches moves to the display's frame rate; strokes need each sample as it arrives.
+        // Only DOWN and MOVE can request this, so MOVE covers a pen that lands after a finger.
+        if (action == PenAction.DOWN || action == PenAction.MOVE) view.requestUnbufferedDispatch(ev)
         stylusLastMs = SystemClock.uptimeMillis()
         stylusInRange = action != PenAction.HOVER_EXIT && action != PenAction.CANCEL && action != PenAction.UP
         if (palmRejection) cancelFingers()

@@ -1,6 +1,8 @@
 package com.usethatscreen.client.input
 
+import android.app.Activity
 import android.graphics.RectF
+import android.os.Looper
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
@@ -11,20 +13,25 @@ import com.usethatscreen.client.protocol.PenAction
 import com.usethatscreen.client.protocol.Proto
 import com.usethatscreen.client.protocol.TouchAction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], manifest = Config.NONE)
 class InputRouterTest {
     private data class Sent(val type: Int, val body: ByteArray)
     private val sent = ArrayList<Sent>()
+    private val view = View(RuntimeEnvironment.getApplication())
     private val router = InputRouter(
-        View(RuntimeEnvironment.getApplication()), RectF(0f, 0f, 1000f, 500f),
+        view, RectF(0f, 0f, 1000f, 500f),
         { type, body -> sent += Sent(type, body) }, 10f,
     ).apply {
         palmRejection = false
@@ -170,5 +177,29 @@ class InputRouterTest {
         event(MotionEvent.ACTION_UP, 1100, mixed = false)
         assertEquals(listOf(PenAction.DOWN, PenAction.MOVE, PenAction.UP), penActions())
         assertTrue(sent.none { it.type == Proto.TOUCH })
+    }
+
+    private fun unbufferedRequested(): Boolean {
+        val info = ReflectionHelpers.getField<Any>(view, "mAttachInfo")
+        return ReflectionHelpers.getField(info, "mUnbufferedDispatchRequested")
+    }
+
+    @Test
+    fun penContactRequestsUnbufferedDispatch() {
+        Robolectric.buildActivity(Activity::class.java).setup().get().setContentView(view)
+        shadowOf(Looper.getMainLooper()).idle()
+        event(MotionEvent.ACTION_DOWN, 1000, mixed = false, penTool = MotionEvent.TOOL_TYPE_FINGER)
+        assertFalse(unbufferedRequested())
+        event(MotionEvent.ACTION_DOWN, 1010, mixed = false)
+        assertTrue(unbufferedRequested())
+    }
+
+    @Test
+    fun penLandingAfterFingerRequestsUnbufferedDispatchOnMove() {
+        Robolectric.buildActivity(Activity::class.java).setup().get().setContentView(view)
+        shadowOf(Looper.getMainLooper()).idle()
+        event(MotionEvent.ACTION_POINTER_DOWN, 1000)
+        event(MotionEvent.ACTION_MOVE, 1010)
+        assertTrue(unbufferedRequested())
     }
 }

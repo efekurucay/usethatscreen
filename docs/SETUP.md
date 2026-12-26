@@ -79,6 +79,8 @@ Check local-network permission, firewall rules and whether your router isolates 
 If you use a VPN or a proxy such as Clash, exclude your local subnet from it. In Clash, add an
 `IP-CIDR` rule for the subnet that points to `DIRECT`. Otherwise discovery can fail and
 connections can drop ([reported in #25](https://github.com/efekurucay/usethatscreen/issues/25)).
+If Wi-Fi still drops with the rule in place, turn the proxy off or connect over USB. One Mac user
+[needed this with Clash's System Proxy mode](https://github.com/efekurucay/usethatscreen/issues/25#issuecomment-8089472643).
 The Android app listens on TCP port **47820**. No router port forwarding is needed.
 
 ## Troubleshooting

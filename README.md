@@ -221,9 +221,9 @@ Use That Screen is young. What has been tested:
   streaming at 2200×1440 on a TCL NXTPAPER 11 Plus (Android 15). Other Windows features still
   need device testing. See [PR #3](https://github.com/efekurucay/usethatscreen/pull/3).
 - **Pen input:** verified with on-device tests that use synthetic stylus events. A community report
-  confirms that a real stylus works on a Huawei MatePad Air with a Mac, less smoothly than touch
-  ([issue #25](https://github.com/efekurucay/usethatscreen/issues/25)). Pressure and tilt
-  still need a test with a real stylus.
+  confirms smooth strokes and working pressure with a Huawei M-Pencil on a MatePad Air and a Mac
+  ([issue #25](https://github.com/efekurucay/usethatscreen/issues/25#issuecomment-8089472643)).
+  Tilt still needs a test in a drawing app with a tilt-sensitive brush.
 - **USB accessory (AOAP) transport:** implemented but untested.
 
 ## Tested devices
@@ -234,7 +234,7 @@ These are specific test reports, not a guarantee for every feature or device.
 |---|---|---|---|
 | Huawei P30 Pro | MacBook Pro | USB and Wi-Fi video, pairing and touch; 60 fps at 2340×1080 | Maintainer testing; measurements above |
 | Samsung Galaxy Tab A9 (SM-X115), Android 16, client v0.2.10 | MacBook Air M4, macOS 27.2 | Wi-Fi pairing, wireless ADB, hardware HEVC at 1340×800 (30 fps target) and cursor. Tap, drag and scroll worked with Accessibility enabled. Wired USB untested. No S Pen. | [@ShehanCes, issue #23](https://github.com/efekurucay/usethatscreen/issues/23) · [Touch results](https://github.com/efekurucay/usethatscreen/issues/23#issuecomment-7785963508) |
-| Huawei MatePad Air, HarmonyOS 4.2.0 | MacBook Air M5 | Extended display over Wi-Fi with acceptable latency. Stylus input works, less smoothly than touch. Pressure and tilt not reported. | [@smallpan, issue #25](https://github.com/efekurucay/usethatscreen/issues/25) |
+| Huawei MatePad Air, HarmonyOS 4.2.0, client v0.2.11 | MacBook Air M5 | Extended display over USB and Wi-Fi. M-Pencil strokes in Excalidraw (web) were smooth over USB, and pressure changed stroke thickness. No visible tilt effect in Excalidraw. Wi-Fi dropped while Clash's system proxy was on. | [@smallpan, issue #25](https://github.com/efekurucay/usethatscreen/issues/25) · [Pen results](https://github.com/efekurucay/usethatscreen/issues/25#issuecomment-8089472643) |
 | TCL NXTPAPER 11 Plus (9469X), Android 15 | Windows 11 | USB discovery with an empty serial, handshake, hardware HEVC stream at 2200×1440 | [@dionisvl, PR #3](https://github.com/efekurucay/usethatscreen/pull/3) |
 | Xiaomi Redmi Note 12 Pro, Android 14 (HyperOS 2.0.16.0) | Mac mini M4, macOS Tahoe 26.6.2 (25G83) | USB and Wi-Fi connection at 1080×2400, with 56–60 fps over USB (ADB) and about 40–58 fps over Wi-Fi | [@motionkartik, issue #6](https://github.com/efekurucay/usethatscreen/issues/6) |
 | Amazon Fire TV Stick 4K Max (2nd generation) | Windows 11 Home 26H2 | Wi-Fi mirroring at 1920×1080, 60 Hz, hardware HEVC | [@dionisvl, issue #16](https://github.com/efekurucay/usethatscreen/issues/16) |

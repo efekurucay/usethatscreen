@@ -1,3 +1,5 @@
+import Foundation
+
 /// Decides which devices to connect to over Wi-Fi without being asked, by `device_id` (hex).
 /// Times are seconds on any clock that only goes forward.
 public struct LinkPolicy {
@@ -52,4 +54,23 @@ public struct LinkPolicy {
             return always || (followCable && now < lostUntil[id] ?? now)
         }
     }
+}
+
+/// Waits longer each time a device reached through wireless debugging does not answer. Such a device stays
+/// listed all day, with the client closed or not even installed.
+public struct RetryDelay {
+    static let first = 5.0
+    static let longest = 60.0
+
+    private var failures: [String: Int] = [:]
+
+    public init() {}
+
+    public mutating func delay(afterFailing id: String) -> Double {
+        let n = failures[id, default: 0]
+        failures[id] = n + 1
+        return min(Self.first * pow(2, Double(min(n, 10))), Self.longest)
+    }
+
+    public mutating func reset(_ id: String) { failures[id] = nil }
 }

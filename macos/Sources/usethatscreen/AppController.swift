@@ -65,6 +65,7 @@ final class AppController: NSObject, NSMenuDelegate {
     }
 
     private var links = LinkPolicy()
+    private var retries = RetryDelay()
     /// Cables already asked for their addresses since they were plugged in.
     private var identified = Set<String>()
     /// Which client (device_id) runs on which device (hardware serial), learned from USB sessions.
@@ -151,6 +152,13 @@ final class AppController: NSObject, NSMenuDelegate {
 
         browser.onChange = { [weak self] devices in
             guard let self else { return }
+            // A client just opened, and may be one adb reaches over Wi-Fi: try those again now.
+            if !Set(devices.map(\.name)).subtracting(self.networkDevices.map(\.name)).isEmpty {
+                for d in self.usbDevices where d.isWireless {
+                    self.retries.reset(d.serial)
+                    self.usbRetryAfter[d.serial] = nil
+                }
+            }
             self.networkDevices = devices
             self.autoConnect()
         }
@@ -318,7 +326,11 @@ final class AppController: NSObject, NSMenuDelegate {
         let s = HostSession(endpoint: endpoint, store: store, options: options)
         sessions[key] = Active(session: s, title: title, path: path, state: .connecting, cleanup: cleanup,
                                deviceID: deviceID, hardwareSerial: hardwareSerial)
-        s.onStateChange = { [weak self] state in self?.update(key: key, session: s, state: state) }
+        // `sessions` keeps the session; its own callback must not, or it is never freed.
+        s.onStateChange = { [weak self, weak s] state in
+            guard let s else { return }
+            self?.update(key: key, session: s, state: state)
+        }
         s.onConfirmCode = { [weak self] code, reply in self?.confirm(key: key, code: code, reply: reply) }
         s.start()
     }
@@ -345,7 +357,10 @@ final class AppController: NSObject, NSMenuDelegate {
             sessions[key] = nil
             if key.hasPrefix("usb:") {
                 // Wait before reconnecting an attached device that refused or dropped the session.
-                usbRetryAfter[String(key.dropFirst(4))] = Date().addingTimeInterval(error == nil ? 15 : 5)
+                let serial = String(key.dropFirst(4))
+                if a.wasStreaming { retries.reset(serial) }
+                let delay = error == nil ? 15 : a.path == Self.wirelessPath ? retries.delay(afterFailing: serial) : 5
+                usbRetryAfter[serial] = Date().addingTimeInterval(delay)
             }
             if let next = a.next {
                 // The client needs a moment to be free again.

@@ -43,4 +43,12 @@ final class LinkPolicyTests: XCTestCase {
     func testAlwaysWorksWithoutFollowing() {
         XCTAssertEqual(targets(LinkPolicy(), attached: ["b"], follow: false, always: true, now: 0), ["a"])
     }
+
+    func testWaitsLongerForADeviceThatDoesNotAnswer() {
+        var r = RetryDelay()
+        XCTAssertEqual((0..<6).map { _ in r.delay(afterFailing: "a") }, [5, 10, 20, 40, 60, 60])
+        XCTAssertEqual(r.delay(afterFailing: "b"), 5)
+        r.reset("a")
+        XCTAssertEqual(r.delay(afterFailing: "a"), 5)
+    }
 }

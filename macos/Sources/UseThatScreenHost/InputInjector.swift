@@ -23,6 +23,7 @@ public final class InputInjector {
     private var tabletGestures = TabletGestures()
     private var touchCursorHidden = false
     private var router = TouchRouter()
+    private let pointer = SimulatedPointer()
     private var nativeContacts: [TouchContact] = []
 
     // Mouse / button state
@@ -54,8 +55,10 @@ public final class InputInjector {
 
     public func setTarget(_ t: Target?) {
         queue.async {
-            self.cancelNativeTouch()
+            self.endTouch(cancel: true)
             self.endTabletGestures()
+            self.pointer.reset()
+            self.cancelNativeTouch()
             self.target?.touchScreen?.onPointerMove(self, nil)
             self.target = t
             t?.touchScreen?.onPointerMove(self) { [weak self] in
@@ -79,6 +82,8 @@ public final class InputInjector {
             self.penDown = false
             self.pendingTimer?.cancel()
             self.touchMode = .idle
+            self.endTabletGestures()
+            self.pointer.reset()
             self.cancelNativeTouch()
         }
     }
@@ -262,7 +267,12 @@ public final class InputInjector {
         let keepHidden = target.map { $0.touchScreen?.isAlive(on: $0.displayID) == true } ?? false
         if keepHidden { setTouchCursorHidden(true) }
         if sendNative(t, active: active) { return }
-        let cancelled = t.contacts.contains { $0.action == 3 }
+        pointer.perform(anyDown: !active.isEmpty) {
+            simulateTouch(active, cancelled: t.contacts.contains { $0.action == 3 }, keepHidden: keepHidden)
+        }
+    }
+
+    private func simulateTouch(_ active: [TouchContact], cancelled: Bool, keepHidden: Bool) {
         if target?.tabletGestures == true {
             if !keepHidden { setTouchCursorHidden(!cancelled && !active.isEmpty) }
             for action in tabletGestures.update(active.map { point(nx: $0.x, ny: $0.y) }, cancelled: cancelled) {

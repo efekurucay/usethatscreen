@@ -85,8 +85,13 @@ To check, run `nc -z 127.0.0.1 5900 && echo "still on"`. It prints nothing when 
 ## Known limits
 
 - macOS ignores touches for about 2 s after the Mac's own mouse or trackpad moves. A gesture started then
-  uses simulated input.
+  uses simulated input. Only one simulated gesture can control the pointer at a time.
+  If another display starts a simulated gesture during a drag, lift its fingers and try again.
 - Five fingers per display.
 - The pointer is hidden on the tablet from a touch until the mouse, trackpad or pen moves it.
 - With two devices, scrolling works on both at once. Gestures that macOS turns into mouse events, such as
-  moving a window, follow the display touched first.
+  moving a window, follow the display touched first. Starting a window drag can block
+  scrolling on another display. Simultaneous pinch-to-zoom worked on only one display
+  in [two-device testing](https://github.com/efekurucay/usethatscreen/pull/36).
+- Calculator window drags can jitter with native touch. Turn off native touch to use
+  simulated input if this occurs. The cause is unconfirmed.

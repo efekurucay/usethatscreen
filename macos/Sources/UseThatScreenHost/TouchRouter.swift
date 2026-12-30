@@ -1,4 +1,5 @@
 import CoreGraphics
+import Dispatch
 import UseThatScreenProtocol
 
 /// Something that delivers fingers to macOS as real touches. Nothing in the default build does;
@@ -35,4 +36,26 @@ struct TouchRouter {
     }
 
     mutating func reset() { current = nil }
+}
+
+/// All input queues share one Mac pointer. A losing gesture must lift before it can try again.
+final class SimulatedPointer {
+    private static let available = DispatchSemaphore(value: 1)
+    private var ownsPointer: Bool?
+
+    func perform(anyDown: Bool, _ body: () -> Void) {
+        if ownsPointer == nil {
+            guard anyDown else { return }
+            ownsPointer = Self.available.wait(timeout: .now()) == .success
+        }
+        if ownsPointer == true { body() }
+        if !anyDown { reset() }
+    }
+
+    func reset() {
+        if ownsPointer == true { Self.available.signal() }
+        ownsPointer = nil
+    }
+
+    deinit { reset() }
 }

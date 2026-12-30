@@ -91,6 +91,10 @@ USB enabled, plugging the cable back in gives it priority. **Connect Paired Wi-F
 Automatically** is off by default. After a manual disconnect, select the device or plug
 the cable back in to resume.
 
+On Mac, failed wireless debugging connections retry after 5, 10, 20, 40 and then
+60 seconds. Streaming or discovering a new network client resets the delay.
+Select the device manually to retry immediately. Cable failures keep a 5-second delay.
+
 Windows automatic USB connection skips devices using ADB over the network. For a Fire TV Stick
 on the network, use the Wi-Fi connection below.
 

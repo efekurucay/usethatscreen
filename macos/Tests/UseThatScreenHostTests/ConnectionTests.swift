@@ -6,6 +6,24 @@ import XCTest
 @preconcurrency @testable import UseThatScreenHost
 
 final class ConnectionTests: XCTestCase {
+    func testClosedSessionReleasesCallbackCapturingIt() {
+        let closed = expectation(description: "final state delivered")
+        weak var remaining: HostSession?
+        do {
+            let session = HostSession(endpoint: .hostPort(host: "127.0.0.1", port: 5900), store: PairingStore())
+            remaining = session
+            session.onStateChange = { [session] state in
+                guard case .closed = state else { return }
+                withExtendedLifetime(session) {
+                    DispatchQueue.main.async { closed.fulfill() }
+                }
+            }
+            session.stop()
+        }
+        wait(for: [closed], timeout: 3)
+        XCTAssertNil(remaining)
+    }
+
     func testClosingBlockedWriteIsBounded() throws {
         let queue = DispatchQueue(label: "test.connection")
         let ready = expectation(description: "listener ready")

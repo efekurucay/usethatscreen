@@ -810,7 +810,13 @@ public final class HostSession {
     }
 
     private func notify(_ state: SessionState) {
-        DispatchQueue.main.async { self.onStateChange?(state) }
+        DispatchQueue.main.async {
+            self.onStateChange?(state)
+            if case .closed = state {
+                self.onStateChange = nil
+                self.onConfirmCode = nil
+            }
+        }
     }
 
     // MARK: - Host identity

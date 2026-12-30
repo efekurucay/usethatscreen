@@ -1,5 +1,3 @@
-import Foundation
-
 /// Decides which devices to connect to over Wi-Fi without being asked, by `device_id` (hex).
 /// Times are seconds on any clock that only goes forward.
 public struct LinkPolicy {
@@ -62,15 +60,15 @@ public struct RetryDelay {
     static let first = 5.0
     static let longest = 60.0
 
-    private var failures: [String: Int] = [:]
+    private var delays: [String: Double] = [:]
 
     public init() {}
 
     public mutating func delay(afterFailing id: String) -> Double {
-        let n = failures[id, default: 0]
-        failures[id] = n + 1
-        return min(Self.first * pow(2, Double(min(n, 10))), Self.longest)
+        let delay = delays[id] ?? Self.first
+        delays[id] = min(delay * 2, Self.longest)
+        return delay
     }
 
-    public mutating func reset(_ id: String) { failures[id] = nil }
+    public mutating func reset(_ id: String) { delays[id] = nil }
 }

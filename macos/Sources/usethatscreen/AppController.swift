@@ -286,7 +286,8 @@ final class AppController: NSObject, NSMenuDelegate {
                 DispatchQueue.main.async {
                     guard self.pendingUSB[key] == attempt else { return }
                     self.pendingUSB[key] = nil
-                    self.usbRetryAfter[device.serial] = Date().addingTimeInterval(5)
+                    let delay = device.isWireless ? self.retries.delay(afterFailing: device.serial) : 5
+                    self.usbRetryAfter[device.serial] = Date().addingTimeInterval(delay)
                 }
                 return
             }
@@ -340,6 +341,9 @@ final class AppController: NSObject, NSMenuDelegate {
         if let name = session.deviceName { a.title = name }
         if let id = session.deviceID { a.deviceID = id }
         a.state = state
+        if case .streaming = state, a.path == Self.wirelessPath {
+            retries.reset(String(key.dropFirst(4)))
+        }
         if case .streaming(let info) = state, !info.viewOnly {
             a.wasStreaming = true
             if let id = a.deviceID {
@@ -358,7 +362,6 @@ final class AppController: NSObject, NSMenuDelegate {
             if key.hasPrefix("usb:") {
                 // Wait before reconnecting an attached device that refused or dropped the session.
                 let serial = String(key.dropFirst(4))
-                if a.wasStreaming { retries.reset(serial) }
                 let delay = error == nil ? 15 : a.path == Self.wirelessPath ? retries.delay(afterFailing: serial) : 5
                 usbRetryAfter[serial] = Date().addingTimeInterval(delay)
             }

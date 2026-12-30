@@ -88,7 +88,7 @@ index 1c8579f..99fdf56 100644
 +            resources: [.process("Resources")]),
 +    ], swiftLanguageModes: [.v6])
 diff --git a/Packages/AppleScreenSharing/Sources/AppleScreenSharing/ARDEngine.swift b/Packages/AppleScreenSharing/Sources/AppleScreenSharing/ARDEngine.swift
-index 2afa0dc..e7c0219 100644
+index 2afa0dc..a127bcf 100644
 --- a/Packages/AppleScreenSharing/Sources/AppleScreenSharing/ARDEngine.swift
 +++ b/Packages/AppleScreenSharing/Sources/AppleScreenSharing/ARDEngine.swift
 @@ -477,7 +477,7 @@ actor ARDEngine {
@@ -100,6 +100,15 @@ index 2afa0dc..e7c0219 100644
      }
  
      /// Called when the app goes to the background: the Mac stops pushing updates.
+@@ -596,6 +596,8 @@ actor ARDEngine {
+             // A layout drops the Mac's update arming. Ask for all of the framebuffer once and arm
+             // it; from then on the Mac pushes what changes.
+             armUpdates(requestingWholePicture: true)
++            // Input only needs the published layout. The Mac may never send the initial picture.
++            if !core.timing.receivesPictures { core.ready.resolve(.success(())) }
+             resolvePhysicalSelection(current: newLayout.currentScreen)
+         case .highPerformance:
+             await connection.setPixelFormat(.bgrx)
 diff --git a/Packages/AppleScreenSharing/Sources/AppleScreenSharing/ARDSessionCore.swift b/Packages/AppleScreenSharing/Sources/AppleScreenSharing/ARDSessionCore.swift
 index 01480f2..ff7e5eb 100644
 --- a/Packages/AppleScreenSharing/Sources/AppleScreenSharing/ARDSessionCore.swift

@@ -9,8 +9,9 @@ It needs macOS 27.3 or later on Apple silicon, and Xcode 26 to build.
 
 macOS 27.3 keeps a virtual touch screen for every display and lets a Screen Sharing viewer send touches
 to it. The app connects to this Mac's own Screen Sharing at `127.0.0.1:5900` and sends the tablet's
-fingers there. It disables continuous screen updates after the initial picture; video still goes through the normal path. There is no
-driver, no HID entitlement and no password.
+fingers there. After approval, touch is ready once the display layout is available. The session requests
+one picture but does not wait for it or subscribe to continuous updates. Video still goes through
+the normal path. There is no driver, no HID entitlement and no password.
 
 The protocol comes from [Marionette](https://github.com/TuringSoftware/Marionette) (Apache-2.0). This is
 not an Apple API for apps, so a macOS update can break it.
@@ -93,5 +94,3 @@ To check, run `nc -z 127.0.0.1 5900 && echo "still on"`. It prints nothing when 
   moving a window, follow the display touched first. Starting a window drag can block
   scrolling on another display. Simultaneous pinch-to-zoom worked on only one display
   in [two-device testing](https://github.com/efekurucay/usethatscreen/pull/36).
-- Calculator window drags can jitter with native touch. Turn off native touch to use
-  simulated input if this occurs. The cause is unconfirmed.

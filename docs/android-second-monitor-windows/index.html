@@ -34,12 +34,8 @@
     <meta name="author" content="Yahya Efe Kuruçay" />
     <link rel="icon" href="../assets/logo.png" type="image/png" sizes="256x256" />
     <link rel="apple-touch-icon" href="../assets/logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../assets/site.css" />
     <link rel="stylesheet" href="../assets/guides.css" />
     <script type="application/ld+json">
@@ -53,7 +49,7 @@
             "url": "https://usethatscreen.com/android-second-monitor-windows/",
             "mainEntityOfPage": "https://usethatscreen.com/android-second-monitor-windows/",
             "datePublished": "2026-11-09",
-            "dateModified": "2026-11-09",
+            "dateModified": "2026-12-31",
             "author": {
               "@type": "Person",
               "name": "Yahya Efe Kuruçay",
@@ -87,7 +83,7 @@
     <a class="skip" href="#main">Skip to content</a>
     <header class="header wrap">
       <a class="brand" href="../" aria-label="Use That Screen home"
-        ><img class="brand-mark" src="../assets/logo.png" alt="" width="32" height="32"
+        ><img class="brand-mark" src="../assets/logo-96.png" alt="" width="32" height="32"
         />Use That Screen<span class="wordmark-dot">.</span></a
       >
       <nav aria-label="Main navigation">
@@ -115,7 +111,7 @@
         </p>
         <p class="article-byline">
           By <a href="https://efekurucay.com/">Yahya Efe Kuruçay</a> · Updated
-          <time datetime="2026-11-09">9 November 2026</time>
+          <time datetime="2026-12-31">31 December 2026</time>
         </p>
       </div>
       <div class="article-layout">
@@ -123,7 +119,7 @@
           <p class="eyebrow">ON THIS PAGE</p>
           <nav aria-label="On this page">
             <a href="#requirements">Requirements</a
-            ><a href="#install">Open the host</a
+            ><a href="#install">Install the apps</a
             ><a href="#connect">Connect Android</a
             ><a href="#extend">Mirror or extend</a
             ><a href="#troubleshoot">Troubleshooting</a
@@ -136,70 +132,72 @@
             <p>
               The Windows host is <strong>experimental</strong>. It runs on
               Windows 10 version 1809 or later and Windows 11, on x64 PCs.
-              Android requires version 8.0 or later. Download the APK and
-              Windows ZIP from the <a href="../#download">downloads section</a>.
+              Android requires version 7.1 or later. Download the APK and
+              Windows installer from the <a href="../#download">downloads section</a>.
             </p>
             <p>
-              One community report confirms a successful USB connection and
-              2200×1440 hardware HEVC stream with a TCL NXTPAPER 11 Plus on
-              Windows 11. Input injection, audio, clipboard and other GPU
+              Community reports confirm a 2200×1440 hardware HEVC stream over USB
+              with a TCL NXTPAPER 11 Plus on Windows 11, and Wi-Fi mirroring to
+              Fire TV sticks. Input injection, audio, clipboard and other GPU
               combinations still need more device testing. Start with a short
               connection test before making this part of your daily setup.
             </p>
           </section>
           <section id="install">
-            <h2>1. Open the Android app and Windows terminal</h2>
+            <h2>1. Install both apps</h2>
             <p>
-              Install the APK on Android and leave Use That Screen open. Extract the
-              Windows ZIP, then open PowerShell in the folder that contains
-              <code>usethatscreen-win.exe</code>.
+              On Android, open the APK, allow installation from that source and
+              leave Use That Screen open. On the PC, run the Windows installer
+              and open <strong>Use That Screen</strong> from the Start menu. It
+              stays in the system tray when you close the window.
             </p>
-            <pre><code>.\usethatscreen-win.exe list</code></pre>
             <p>
-              The list command reports available monitors, USB devices, Wi-Fi
-              clients and stored pairings. The Windows host currently uses the
-              command line; there is no desktop setup wizard.
+              The installer can also add Android Platform-Tools
+              (<code>adb</code>), which USB connections need.
+            </p>
+            <h3>Windows or your antivirus warns about the installer</h3>
+            <p>
+              The installer is not code-signed yet, and
+              <a href="https://github.com/efekurucay/usethatscreen/issues/24"
+                >some scanners have flagged it</a
+              >. Keep your antivirus on. Download only from the
+              <a
+                href="https://github.com/efekurucay/usethatscreen/releases/latest"
+                >GitHub releases page</a
+              >
+              and compare the file with its published SHA-256 checksum. If you
+              would rather not run it, you can build the app from source.
             </p>
           </section>
           <section id="connect">
-            <h2>2. Connect through USB or Wi-Fi</h2>
+            <h2>2. Connect over USB or Wi-Fi</h2>
             <h3>USB</h3>
             <p>
-              Install
-              <a
-                href="https://developer.android.com/tools/releases/platform-tools"
-                >Android Platform-Tools</a
-              >
-              and make sure <code>adb</code> is available in your terminal.
-              Enable Android Developer options and USB debugging, use a data
+              Enable Android Developer options and USB debugging, connect a data
               cable, unlock the device and accept the computer authorization
-              prompt.
-            </p>
-            <pre><code>adb devices -l
-.\usethatscreen-win.exe usb</code></pre>
-            <p>
-              The adb device state must be <code>device</code>. If several
-              devices are attached, provide the serial shown by adb:
-            </p>
-            <pre><code>.\usethatscreen-win.exe usb YOUR_DEVICE_SERIAL</code></pre>
-            <p>
-              Devices with an empty serial are supported starting with v0.1.1.
-              For a device listed as <code>(no serial number)</code>, leave only
-              one USB Android device connected and use the plain
-              <code>usb</code> command.
+              prompt. The device then appears under USB in the Windows app, which
+              can also connect automatically.
             </p>
             <h3>Wi-Fi</h3>
             <p>
-              Put the PC and Android device on the same local network. Replace
-              the example IP with the one shown by the Android app:
+              Put the PC and Android device on the same network. Select the
+              device under Wi-Fi, or type the address shown in the Android app.
+              Compare the six-digit code and accept it on both screens. Later
+              connections remember the pairing.
             </p>
-            <pre><code>.\usethatscreen-win.exe connect 192.168.1.20</code></pre>
             <p>
-              Compare the pairing code on both screens, confirm in the terminal
-              and accept it on Android. If a connection fails, check firewall
-              rules and wireless client isolation. The app listens on TCP port
-              47820; internet-facing port forwarding is not needed.
+              To start from the Android side after pairing, turn on
+              <strong>Allow paired Android devices to connect</strong> in the
+              Windows app, then use <strong>Connect to PC</strong> on Android.
             </p>
+            <h3>Command line</h3>
+            <p>
+              The same connections work from a terminal with
+              <code>usethatscreen-win.exe</code>:
+            </p>
+            <pre><code>usethatscreen-win list
+usethatscreen-win usb
+usethatscreen-win connect 192.168.1.20</code></pre>
           </section>
           <section id="extend">
             <h2>3. Choose mirroring or an extended desktop</h2>
@@ -222,11 +220,9 @@
             </p>
             <p>
               Arrange the extra monitor in
-              <strong>Settings → System → Display</strong>. Run
-              <code>list</code> again; Use That Screen marks the recognized driver
-              monitor as <code>[Virtual Display Driver]</code> and selects it by
-              default. If needed, use <code>--monitor N</code> with the monitor
-              number from that list.
+              <strong>Settings → System → Display</strong>. Use That Screen picks
+              the driver’s monitor by default, and you can choose another one in
+              the app.
             </p>
             <p>
               For a vertical setup, select the virtual monitor in Windows and
@@ -316,7 +312,7 @@
     </main>
     <footer class="wrap">
       <a class="brand" href="../"
-        ><img class="brand-mark" src="../assets/logo.png" alt="" width="32" height="32"
+        ><img class="brand-mark" src="../assets/logo-96.png" alt="" width="32" height="32"
         />Use That Screen<span class="wordmark-dot">.</span></a
       >
       <p>Made by <a href="https://efekurucay.com">Yahya Efe Kuruçay</a>.</p>

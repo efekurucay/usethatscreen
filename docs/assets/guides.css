@@ -31,14 +31,14 @@
   transform: translate(3px, -3px);
 }
 .guide-card p {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--muted);
   max-width: 440px;
   margin: 0;
 }
 .breadcrumbs {
   justify-content: flex-start;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--muted);
   gap: 12px;
@@ -65,7 +65,7 @@
   color: var(--muted);
 }
 .article-byline {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .article-layout {
@@ -88,7 +88,7 @@
   flex-direction: column;
   gap: 0;
   align-items: stretch;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 400;
 }
 .article-toc nav a {
@@ -148,7 +148,7 @@
   border-radius: 5px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: 15px;
 }
 .article-body code {
   font-size: 0.85em;
@@ -171,7 +171,7 @@
 .article-table td {
   padding: 15px 16px 15px 0;
   line-height: 1.65;
-  font-size: 13px;
+  font-size: 15px;
 }
 .article-table tbody th {
   width: auto;
@@ -181,10 +181,10 @@
   font-weight: 600;
   color: var(--ink);
   letter-spacing: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 .article-body .source-note {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -206,7 +206,7 @@
   align-items: start;
   justify-content: space-between;
   gap: 15px;
-  font-size: 14px;
+  font-size: 15px;
   text-decoration: none;
 }
 .related-guides > div > a span {
@@ -279,7 +279,7 @@
     display: inline;
   }
   .breadcrumbs {
-    font-size: 11px;
+    font-size: 13px;
     gap: 10px;
   }
   .article-body section + section {

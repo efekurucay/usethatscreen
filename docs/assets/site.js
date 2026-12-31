@@ -40,7 +40,10 @@ if (heroDownload) {
     iphone: "See iPhone support",
   };
   const action = platform && document.querySelector(`#download-${platform} .button`);
-  if (action) {
+  if (platform === "iphone") {
+    heroDownload.href = "#iphone-support";
+    heroDownload.querySelector("span").textContent = platformLabels.iphone;
+  } else if (action) {
     heroDownload.href = action.href;
     heroDownload.querySelector("use").setAttribute("href", `#icon-${platform}`);
     heroDownload.querySelector("span").textContent = platformLabels[platform];

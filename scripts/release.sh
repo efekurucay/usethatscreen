@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds the signed APK and the macOS app and publishes them as a GitHub release, each under a
-# versioned name and a fixed name: releases/latest/download/<fixed name> always serves the newest
-# build, so the README and website links never change. The Windows zip is added by
+# Builds the signed APK and the notarized macOS app and publishes them as a GitHub release, each
+# under a versioned name and a fixed name: releases/latest/download/<fixed name> always serves the
+# newest build, so the README and website links never change. The Windows zip is added by
 # .github/workflows/release.yml once the release is published.
 #
 # usage: scripts/release.sh v0.2.0 NOTES.md
@@ -21,7 +21,8 @@ awk '/^name = / { app = ($2 == "=" && $3 == "\"usethatscreen-win\"") }
     || { echo "windows/Cargo.lock usethatscreen-win version is not $VERSION" >&2; exit 1; }
 (cd windows && cargo metadata --locked --format-version 1 > /dev/null)
 (cd android && ./gradlew -q assembleRelease)
-USETHATSCREEN_VERSION="$VERSION" macos/scripts/bundle.sh
+SIGN_IDENTITY="Developer ID Application" USETHATSCREEN_VERSION="$VERSION" macos/scripts/bundle.sh
+macos/scripts/notarize.sh
 
 OUT="$(mktemp -d)"
 cp android/app/build/outputs/apk/release/app-release.apk "$OUT/UseThatScreen-$TAG.apk"

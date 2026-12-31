@@ -1,7 +1,8 @@
 #!/bin/bash
-# Builds build/Use That Screen.app (menu bar app, ad-hoc signed) from the Swift package.
-# Screen Recording and Accessibility permissions attach to the app's signature; an ad-hoc
-# signature changes on every build, so macOS may ask again after rebuilding.
+# Builds build/Use That Screen.app (menu bar app) from the Swift package.
+# SIGN_IDENTITY="Developer ID Application" signs it for notarization; without it the app is
+# ad-hoc signed. Screen Recording and Accessibility permissions attach to the app's signature; an
+# ad-hoc signature changes on every build, so macOS may ask again after rebuilding.
 # NATIVE_TOUCH=1 builds the experimental app of docs/NATIVE-TOUCH.md instead, under its own name.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -53,5 +54,9 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </dict>
 </plist>
 EOF
-codesign --force --sign - --timestamp=none "$APP"
+if [ -n "${SIGN_IDENTITY:-}" ]; then
+    codesign --force --sign "$SIGN_IDENTITY" --options runtime --timestamp "$APP"
+else
+    codesign --force --sign - --timestamp=none "$APP"
+fi
 echo "built $APP"

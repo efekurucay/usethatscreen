@@ -119,10 +119,8 @@ on the computer and a data-capable USB cable.
 
 1. **Android:** open the APK on the device and allow installing from that source. For USB, also
    turn on **USB debugging** in the developer options.
-2. **Mac:** unzip and move **Use That Screen.app** to Applications. The app is not notarized yet, so
-   macOS blocks the first launch: open it once, then choose *System Settings → Privacy & Security →
-   Open Anyway*. Or run `xattr -dr com.apple.quarantine "/Applications/Use That Screen.app"`.
-   Use That Screen lives in the menu bar.
+2. **Mac:** unzip and move **Use That Screen.app** to Applications, then open it. The app is
+   notarized by Apple. Use That Screen lives in the menu bar.
 3. **Windows:** run the setup and open **Use That Screen** from the Start menu. With the portable ZIP,
    extract it and run `usethatscreen-gui.exe`. See the [Windows guide](windows/README.md) for
    extended display setup and command-line usage.
@@ -247,7 +245,7 @@ Windows touch, audio and clipboard also need more hardware reports.
 
 ## Roadmap
 
-- Notarized macOS app and a Windows installer
+- Code-signed Windows installer
 - Google Play and F-Droid listings
 - Linux host
 - Several devices connected to one computer at the same time

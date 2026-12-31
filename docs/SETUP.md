@@ -35,8 +35,8 @@ may use wireless debugging. A connected USB cable can make that link appear as U
 1. Quit Use That Screen. Unzip the download and move **Use That Screen.app** into
    Applications, replacing the installed copy. Keep one copy of the standard app so
    **Quit & Reopen** after granting Screen Recording launches the intended version.
-2. Open it. The app is not notarized yet. If macOS blocks it, open **System Settings → Privacy &
-   Security → Open Anyway** after the first launch attempt. Only bypass this for a download you trust.
+2. Open it and confirm that you want to open an app downloaded from the internet. The app is signed
+   with a Developer ID and notarized by Apple.
 3. Look for the green Use That Screen icon in the **menu bar**; there is no main window or Dock icon.
 4. Use **Allow Screen Recording…** and **Allow Accessibility (touch, pen, keys)…** in its menu when shown.
    Screen Recording enables video; Accessibility enables touch, pen and keyboard input.
@@ -136,7 +136,7 @@ The Android app listens on TCP port **47820**. No router port forwarding is need
 | Picture works, touch does not on Mac | Grant **Accessibility** to **Use That Screen.app** under **Privacy & Security** ([reported as **Device Control and Data Access** on macOS 27.2](https://github.com/efekurucay/usethatscreen/issues/23#issuecomment-7785963508)). Restart the app and connect from the menu bar in desktop mode. Shared windows are view-only. |
 | One finger scrolls instead of dragging on Mac | Turn off **Tablet Gestures for New Connections** in the menu bar and reconnect. In **Direct touch** mode with local zoom/pan off, drag with one finger and scroll with two. |
 | USB reconnect after Mac sleep | The menu bar app pauses USB sessions while the display/system sleeps and retries after wake when automatic USB connection is enabled. ADB commands and connection shutdown have time limits so a stalled transport cannot block retries indefinitely. If Android still appears online but no ADB commands respond, unplug/replug the USB cable and approve any macOS accessory prompt; an OS-level USB stall can require physical reconnection. |
-| Permissions stopped working after an update | The Mac app is ad-hoc signed; re-enable its permissions for the new build. |
+| Permissions stopped working after an update | Updating from v0.2.17 or earlier changes the app’s signature. Re-enable its permissions once. |
 | Windows mirrors instead of extending | Install the optional Virtual Display Driver; see the Windows guide. |
 
 If the Android video decoder fails, the client retries without vendor-specific settings and

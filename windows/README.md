@@ -51,9 +51,12 @@ Run `target\release\usethatscreen-gui.exe` for the desktop GUI and system tray a
 shows the 6-digit Wi-Fi pairing dialog, lets you pick the monitor/codec/audio/clipboard options,
 and minimizes to the system tray when closed.
 
-To start hidden in the system tray, set `"start_minimized": true` in `%APPDATA%\UseThatScreen\host.json`
-(the same file holds pairings and saved connections; the key defaults to `false` when absent).
-Passing `--minimized` or `--tray` on the command line forces the tray start regardless of the config.
+To start in the system tray, add `--tray` or `--minimized` to the GUI shortcut.
+For every launch, set `"start_minimized": true` at the top level of
+`%APPDATA%\UseThatScreen\host.json`. Keep the existing entries and valid JSON syntax,
+as this file also holds your pairings. The default is `false`.
+The window may flash briefly at startup. Choose **Show Use That Screen** from the tray to reopen it.
+If the tray icon cannot be created, the window stays visible.
 
 #### Connect from Android
 

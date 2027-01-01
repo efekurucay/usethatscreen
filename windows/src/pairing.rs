@@ -34,8 +34,17 @@ struct File {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     connections: Vec<SavedConnection>,
     /// Windows GUI preference: start hidden in the notification area instead of showing the window.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "read_start_minimized")]
     start_minimized: bool,
+}
+
+// A mistyped GUI preference must not invalidate the host identity and pairings.
+fn read_start_minimized<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<bool, D::Error> {
+    Ok(serde_json::Value::deserialize(deserializer)?
+        .as_bool()
+        .unwrap_or(false))
 }
 
 pub struct PairingStore {
@@ -419,6 +428,27 @@ mod tests {
         assert_eq!(saved["start_minimized"], true);
         assert!(PairingStore::open(&path).unwrap().start_minimized());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn invalid_tray_preference_preserves_host_and_connections() {
+        let dir = std::env::temp_dir().join(format!(
+            "usethatscreen-store-{}",
+            to_hex(&crypto::random_bytes::<8>())
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("host.json");
+        fs::write(
+            &path,
+            r#"{"host_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","start_minimized":"true",
+                "connections":[{"address":"192.168.1.2","name":"Tablet"}]}"#,
+        )
+        .unwrap();
+        let store = PairingStore::open(&path).unwrap();
+        assert_eq!(store.host_id(), [0xaa; 16]);
+        assert_eq!(store.connections()[0].name, "Tablet");
+        assert!(!store.start_minimized());
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

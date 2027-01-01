@@ -236,15 +236,6 @@ mod app {
 
     pub fn run() -> eframe::Result<()> {
         usethatscreen::win::init_process();
-        // Start in the notification area when host.json sets "start_minimized": true or when
-        // launched with --minimized / --tray (the flag forces it even if the config says false).
-        let flag_minimized = std::env::args()
-            .skip(1)
-            .any(|a| a == "--minimized" || a == "--tray");
-        let config_minimized = PairingStore::open(PairingStore::default_path())
-            .map(|store| store.start_minimized())
-            .unwrap_or(false);
-        let start_minimized = flag_minimized || config_minimized;
         let (rgba, w, h) = make_icon_rgba(false);
         let viewport_icon = egui::IconData {
             rgba,
@@ -262,12 +253,12 @@ mod app {
         eframe::run_native(
             "UseThatScreen",
             options,
-            Box::new(move |cc| Ok(Box::new(UseThatScreenApp::new(cc, start_minimized)))),
+            Box::new(|cc| Ok(Box::new(UseThatScreenApp::new(cc)))),
         )
     }
 
     impl UseThatScreenApp {
-        fn new(cc: &eframe::CreationContext<'_>, start_minimized: bool) -> Self {
+        fn new(cc: &eframe::CreationContext<'_>) -> Self {
             install_fonts(&cc.egui_ctx);
             let dark_mode = match cc.egui_ctx.system_theme() {
                 Some(egui::Theme::Dark) => true,
@@ -311,6 +302,11 @@ mod app {
 
             let monitors = query_monitors();
             let store = PairingStore::open(PairingStore::default_path()).ok();
+            let start_minimized = tray.is_some()
+                && (store.as_ref().is_some_and(PairingStore::start_minimized)
+                    || std::env::args_os()
+                        .skip(1)
+                        .any(|arg| arg == "--minimized" || arg == "--tray"));
             let paired_devices = store
                 .as_ref()
                 .map(|store| store.devices().clone())
@@ -453,6 +449,7 @@ mod app {
         }
 
         fn show_window(&mut self) {
+            self.pending_hide = 0;
             self.window_visible = true;
             let raw = self.hwnd.load(Ordering::Relaxed);
             if raw != 0 {

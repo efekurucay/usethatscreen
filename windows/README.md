@@ -51,6 +51,10 @@ Run `target\release\usethatscreen-gui.exe` for the desktop GUI and system tray a
 shows the 6-digit Wi-Fi pairing dialog, lets you pick the monitor/codec/audio/clipboard options,
 and minimizes to the system tray when closed.
 
+To start hidden in the system tray, set `"start_minimized": true` in `%APPDATA%\UseThatScreen\host.json`
+(the same file holds pairings and saved connections; the key defaults to `false` when absent).
+Passing `--minimized` or `--tray` on the command line forces the tray start regardless of the config.
+
 #### Connect from Android
 
 1. Connect from the Windows host over Wi-Fi once and confirm the pairing code on both devices.

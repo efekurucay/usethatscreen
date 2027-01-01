@@ -33,6 +33,9 @@ struct File {
     devices: BTreeMap<String, PairedDevice>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     connections: Vec<SavedConnection>,
+    /// Windows GUI preference: start hidden in the notification area instead of showing the window.
+    #[serde(default)]
+    start_minimized: bool,
 }
 
 pub struct PairingStore {
@@ -78,6 +81,7 @@ impl PairingStore {
                     host_id: to_hex(&crypto::random_bytes::<16>()),
                     devices: BTreeMap::new(),
                     connections: Vec::new(),
+                    start_minimized: false,
                 };
                 save_store(&path, &file)?;
                 file
@@ -103,6 +107,15 @@ impl PairingStore {
 
     pub fn connections(&self) -> &[SavedConnection] {
         &self.file.connections
+    }
+
+    /// Windows GUI preference: start hidden in the notification area.
+    pub fn start_minimized(&self) -> bool {
+        self.file.start_minimized
+    }
+
+    pub fn set_start_minimized(&mut self, start_minimized: bool) -> io::Result<()> {
+        self.update(|file| file.start_minimized = start_minimized)
     }
 
     pub fn remember_connection(&mut self, address: &str, name: &str) -> io::Result<()> {
@@ -387,5 +400,40 @@ mod tests {
             Some([0x5A; 32])
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn start_minimized_defaults_to_false_for_stores_without_the_key() {
+        let dir = std::env::temp_dir().join(format!(
+            "usethatscreen-store-{}",
+            to_hex(&crypto::random_bytes::<8>())
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("host.json");
+        std::fs::write(&path, r#"{"host_id":"b0b1b2b3b4b5b6b7b8b9babbbcbdbebf"}"#).unwrap();
+        let mut store = PairingStore::open(&path).unwrap();
+        assert!(!store.start_minimized());
+        store.set_start_minimized(true).unwrap();
+        let saved: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved["start_minimized"], true);
+        assert!(PairingStore::open(&path).unwrap().start_minimized());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn persists_start_minimized_preference() {
+        let dir = std::env::temp_dir().join(format!(
+            "usethatscreen-store-{}",
+            to_hex(&crypto::random_bytes::<8>())
+        ));
+        let path = dir.join("host.json");
+        let mut store = PairingStore::open(&path).unwrap();
+        assert!(!store.start_minimized());
+        store.set_start_minimized(true).unwrap();
+        assert!(PairingStore::open(&path).unwrap().start_minimized());
+        store.set_start_minimized(false).unwrap();
+        assert!(!PairingStore::open(&path).unwrap().start_minimized());
+        fs::remove_dir_all(dir).unwrap();
     }
 }

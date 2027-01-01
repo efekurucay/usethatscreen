@@ -227,6 +227,8 @@ mod app {
         editing_connection: Option<SavedConnection>,
         show_logs: bool,
         window_visible: bool,
+        /// Frames left before the window is hidden when started minimized (0 = nothing to do).
+        pending_hide: u8,
         quitting: bool,
         last_auto_connect_check: Instant,
         last_monitor_refresh: Instant,
@@ -234,6 +236,15 @@ mod app {
 
     pub fn run() -> eframe::Result<()> {
         usethatscreen::win::init_process();
+        // Start in the notification area when host.json sets "start_minimized": true or when
+        // launched with --minimized / --tray (the flag forces it even if the config says false).
+        let flag_minimized = std::env::args()
+            .skip(1)
+            .any(|a| a == "--minimized" || a == "--tray");
+        let config_minimized = PairingStore::open(PairingStore::default_path())
+            .map(|store| store.start_minimized())
+            .unwrap_or(false);
+        let start_minimized = flag_minimized || config_minimized;
         let (rgba, w, h) = make_icon_rgba(false);
         let viewport_icon = egui::IconData {
             rgba,
@@ -251,12 +262,12 @@ mod app {
         eframe::run_native(
             "UseThatScreen",
             options,
-            Box::new(|cc| Ok(Box::new(UseThatScreenApp::new(cc)))),
+            Box::new(move |cc| Ok(Box::new(UseThatScreenApp::new(cc, start_minimized)))),
         )
     }
 
     impl UseThatScreenApp {
-        fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        fn new(cc: &eframe::CreationContext<'_>, start_minimized: bool) -> Self {
             install_fonts(&cc.egui_ctx);
             let dark_mode = match cc.egui_ctx.system_theme() {
                 Some(egui::Theme::Dark) => true,
@@ -339,7 +350,8 @@ mod app {
                 saved_connections,
                 editing_connection: None,
                 show_logs: false,
-                window_visible: true,
+                window_visible: !start_minimized,
+                pending_hide: if start_minimized { 2 } else { 0 },
                 quitting: false,
                 last_auto_connect_check: Instant::now() - Duration::from_secs(5),
                 last_monitor_refresh: Instant::now(),
@@ -721,6 +733,16 @@ mod app {
             if self.hwnd.load(Ordering::Relaxed) == 0 {
                 if let Some(h) = find_own_window(APP_NAME) {
                     self.hwnd.store(h, Ordering::Relaxed);
+                }
+            }
+            if self.pending_hide > 0 {
+                // eframe shows the window once after the first painted frame (its anti white-flash
+                // logic), which would undo an immediate hide. Wait one extra frame, then hide.
+                self.pending_hide -= 1;
+                if self.pending_hide == 0 {
+                    self.hide_to_tray();
+                } else {
+                    ctx.request_repaint();
                 }
             }
             self.process_events();
